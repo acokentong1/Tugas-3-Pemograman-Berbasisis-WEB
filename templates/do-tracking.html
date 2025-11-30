@@ -1,0 +1,28 @@
+<script type="text/x-template" id="tpl-do-tracking">
+  <div class="card">
+    <h2>Tracking Delivery Order</h2>
+    <div class="controls">
+      <input v-model="query" placeholder="Cari Nomor DO atau NIM" @keyup.enter="search" @keyup.esc="clear" />
+      <button class="btn primary" @click="search">Cari</button>
+      <button class="btn" @click="clear">Reset</button>
+      <div style="margin-left:auto">
+        <button class="btn" @click="addDummyDO">Tambah DO Dummy</button>
+      </div>
+    </div>
+
+    <div v-if="results.length===0" class="small">Tidak ada hasil.</div>
+
+    <div v-for="item in results" :key="Object.keys(item)[0]" class="card" style="margin-top:8px">
+      <div><strong>Nomor: {{Object.keys(item)[0]}}</strong></div>
+      <div class="small">Nama: {{item[Object.keys(item)[0]].nama}} | NIM: {{item[Object.keys(item)[0]].nim}}</div>
+      <div>Tanggal Kirim: {{ formatDate(item[Object.keys(item)[0]].tanggalKirim) }}</div>
+      <div>Status: {{ item[Object.keys(item)[0]].status }}</div>
+      <div style="margin-top:8px">
+        <h4>Perjalanan</h4>
+        <ul>
+          <li v-for="p in item[Object.keys(item)[0]].perjalanan">{{p.waktu}} — {{p.keterangan}}</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</script>

@@ -1,0 +1,11 @@
+<script type="text/x-template" id="tpl-app-modal">
+  <div v-if="visible" class="modal-overlay">
+    <div class="modal card">
+      <h3 v-if="title">{{title}}</h3>
+      <div v-html="body"></div>
+      <div style="margin-top:12px;text-align:right">
+        <button class="btn" @click="close">Close</button>
+      </div>
+    </div>
+  </div>
+</script>

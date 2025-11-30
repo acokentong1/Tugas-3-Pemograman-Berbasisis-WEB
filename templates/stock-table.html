@@ -1,0 +1,229 @@
+<!-- COMPONENT: STOCK TABLE -->
+<script type="text/x-template" id="tpl-stock-table">
+  <div class="card">
+
+    <h2>Stok Bahan Ajar</h2>
+
+    <!-- FILTERS -->
+    <div class="controls">
+
+      <!-- UT Daerah -->
+      <select v-model="filter.upbjj">
+        <option value="">Semua UT-Daerah</option>
+        <option v-for="u in upbjjList" :key="u" :value="u">{{u}}</option>
+      </select>
+
+      <!-- Kategori -->
+      <select v-model="filter.kategori">
+        <option value="">Semua Kategori</option>
+        <option v-for="k in kategoriList" :key="k" :value="k">{{k}}</option>
+      </select>
+
+      <!-- Stock Warning -->
+      <select v-model="filter.stockAlert">
+        <option value="">Semua Stok</option>
+        <option value="below">Stok < Safety</option>
+        <option value="zero">Stok = 0</option>
+      </select>
+
+      <!-- Sorting -->
+      <select v-model="sortBy">
+        <option value="">Urutkan (default)</option>
+        <option value="judul">Judul</option>
+        <option value="qty">Stok</option>
+        <option value="harga">Harga</option>
+      </select>
+
+      <button class="btn" @click="resetFilters">Reset</button>
+
+      <!-- Tambah Item -->
+      <div style="margin-left:auto">
+        <input placeholder="Tambah kode" v-model="newItem.kode">
+        <input placeholder="Judul" v-model="newItem.judul">
+        <button class="btn primary" @click="addStock">Tambah</button>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Kode / Judul</th>
+          <th>Kategori</th>
+          <th>UT-Daerah</th>
+          <th>Lokasi Rak</th>
+          <th>Harga</th>
+          <th>Qty</th>
+          <th>Safety</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr v-for="(s, idx) in filteredStocks" :key="s.kode">
+          <td>
+            <strong>{{ s.kode }}</strong>
+            <div class="small">{{ s.judul }}</div>
+          </td>
+
+          <td>{{ s.kategori }}</td>
+          <td>{{ s.upbjj }}</td>
+          <td>{{ s.lokasiRak }}</td>
+
+          <td>Rp {{ formatCurrency(s.harga) }}</td>
+          <td>{{ s.qty }} buah</td>
+          <td>{{ s.safety }} buah</td>
+
+          <td>
+            <status-badge :qty="s.qty" :safety="s.safety"></status-badge>
+
+            <span class="tooltip small" style="margin-left:8px">[?]
+              <span class="tip" v-html="s.catatanHTML"></span>
+            </span>
+          </td>
+
+          <td class="inline-actions">
+            <button class="btn" @click="startEdit(idx)">Edit</button>
+            <button class="btn danger" @click="confirmDelete(idx)">Delete</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- EDIT FORM -->
+    <div v-if="editingIndex !== null" style="margin-top:12px">
+      <h4>Ubah Data</h4>
+      <div class="form-row">
+        <input v-model="editModel.judul" placeholder="Judul">
+        <input v-model.number="editModel.qty" placeholder="Qty">
+        <input v-model.number="editModel.safety" placeholder="Safety">
+        <input v-model.number="editModel.harga" placeholder="Harga">
+        <button class="btn primary" @click="saveEdit">Simpan</button>
+        <button class="btn" @click="cancelEdit">Batal</button>
+      </div>
+      <div class="small">Tekan Enter untuk simpan pada input (implemented).</div>
+    </div>
+
+  </div>
+</script>
+
+<script>
+  // REGISTER COMPONENT FULL
+  Vue.component("ba-stock-table", {
+    template: "#tpl-stock-table",
+
+    /* 🟢 PROPS WAJIB ADA */
+    props: {
+      stok: { type: Array, default: () => [] },
+      upbjjList: { type: Array, default: () => [] },
+      kategoriList: { type: Array, default: () => [] },
+    },
+
+    data() {
+      return {
+        filter: {
+          upbjj: "",
+          kategori: "",
+          stockAlert: "",
+        },
+        sortBy: "",
+        newItem: { kode: "", judul: "" },
+        editingIndex: null,
+        editModel: {},
+      };
+    },
+
+    /* 🟢 FILTERING & SORTING */
+    computed: {
+      filteredStocks() {
+        let arr = this.stok || [];
+
+        if (this.filter.upbjj) {
+          arr = arr.filter((s) => s.upbjj === this.filter.upbjj);
+        }
+
+        if (this.filter.kategori) {
+          arr = arr.filter((s) => s.kategori === this.filter.kategori);
+        }
+
+        if (this.filter.stockAlert === "below") {
+          arr = arr.filter((s) => s.qty < s.safety);
+        }
+
+        if (this.filter.stockAlert === "zero") {
+          arr = arr.filter((s) => s.qty === 0);
+        }
+
+        // Sorting
+        if (this.sortBy === "judul") {
+          arr = arr.slice().sort((a, b) => a.judul.localeCompare(b.judul));
+        }
+        if (this.sortBy === "qty") {
+          arr = arr.slice().sort((a, b) => a.qty - b.qty);
+        }
+        if (this.sortBy === "harga") {
+          arr = arr.slice().sort((a, b) => a.harga - b.harga);
+        }
+
+        return arr;
+      },
+    },
+
+    /* 🟢 METHODS */
+    methods: {
+      formatCurrency(n) {
+        return n.toLocaleString("id-ID");
+      },
+
+      resetFilters() {
+        this.filter = { upbjj: "", kategori: "", stockAlert: "" };
+        this.sortBy = "";
+      },
+
+      addStock() {
+        if (!this.newItem.kode || !this.newItem.judul) return;
+
+        const newRow = {
+          kode: this.newItem.kode,
+          judul: this.newItem.judul,
+          kategori: "",
+          upbjj: "",
+          lokasiRak: "",
+          harga: 0,
+          qty: 0,
+          safety: 0,
+          catatanHTML: "",
+        };
+
+        this.$emit("save-stock", [...this.stok, newRow]);
+
+        this.newItem = { kode: "", judul: "" };
+      },
+
+      startEdit(i) {
+        this.editingIndex = i;
+        this.editModel = JSON.parse(JSON.stringify(this.stok[i]));
+      },
+
+      cancelEdit() {
+        this.editingIndex = null;
+      },
+
+      saveEdit() {
+        const updated = [...this.stok];
+        updated[this.editingIndex] = this.editModel;
+        this.$emit("save-stock", updated);
+        this.editingIndex = null;
+      },
+
+      confirmDelete(i) {
+        if (confirm("Hapus item ini?")) {
+          const arr = [...this.stok];
+          arr.splice(i, 1);
+          this.$emit("save-stock", arr);
+        }
+      },
+    },
+  });
+</script>

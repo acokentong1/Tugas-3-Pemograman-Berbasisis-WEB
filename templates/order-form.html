@@ -1,0 +1,36 @@
+<script type="text/x-template" id="tpl-order-form">
+  <div class="card">
+    <h2>Form Pemesanan (DO)</h2>
+    <div class="form-row">
+      <input v-model="nim" placeholder="NIM" />
+      <input v-model="nama" placeholder="Nama" />
+      <select v-model="ekspedisi">
+        <option value="">Pilih Ekspedisi</option>
+        <option v-for="p in pengirimanList" :value="p.kode">{{p.nama}}</option>
+      </select>
+    </div>
+
+    <div style="margin-top:8px">
+      <label>Pilih Paket</label>
+      <select v-model="selectedPaket">
+        <option value="">-- pilih paket --</option>
+        <option v-for="p in paketList" :value="p.kode">{{p.kode}} — {{p.nama}}</option>
+      </select>
+    </div>
+
+    <div v-if="paketDetail" style="margin-top:8px" class="small">
+      <strong>Isi Paket:</strong>
+      <ul>
+        <li v-for="i in paketDetail.isi">{{i}}</li>
+      </ul>
+      <div>Total: Rp {{formatCurrency(paketDetail.harga)}}</div>
+    </div>
+
+    <div style="margin-top:8px" class="form-row">
+      <input type="date" v-model="tanggalKirimRaw" />
+      <button class="btn primary" @click="createDO">Buat DO</button>
+    </div>
+
+    <div v-if="message" class="small" style="margin-top:8px">{{message}}</div>
+  </div>
+</script>
